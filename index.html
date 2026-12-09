@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Fizz Pop Mania</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Fizz Pop" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="apple-touch-icon.png" />
+  <link rel="stylesheet" href="styles.css?v=23" />
+</head>
+<body>
+  <div id="outer-sunbeams" aria-hidden="true"></div>
+  <div id="bg-bubbles" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <div id="app">
+    <canvas id="bg-canvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;"></canvas>
+    <header id="top-hud">
+      <div class="hud-plate">
+        <div class="level-badge" aria-label="Current Level">
+          <div class="ribbon-tails"></div>
+          <div class="badge-medal">
+            <span class="badge-label">LVL</span>
+            <span id="hud-level" class="badge-num">1</span>
+          </div>
+          <span id="hud-wave-tag" class="wave-tag hidden">HARD</span>
+        </div>
+
+        <div id="moves-card" class="moves-card" aria-label="Remaining Moves">
+          <div class="moves-header">MOVES</div>
+          <div id="hud-moves" class="moves-num">20</div>
+        </div>
+
+        <div class="hud-right">
+          <div class="score-pill" title="Score Progress & Coins">
+            <div id="score-fill" class="score-fill"></div>
+            <div class="score-pill-inner">
+              <div class="coin-chip">
+                <span class="coin-icon" aria-hidden="true"></span>
+                <span id="hud-coins">150</span>
+              </div>
+              <span id="hud-score" class="score-text">0 / 3,200</span>
+            </div>
+          </div>
+
+          <div class="hud-subrow">
+            <div class="hearts-cluster">
+              <div id="hud-hearts" class="hearts-row" aria-label="Lives">
+                <span class="heart filled"></span>
+                <span class="heart filled"></span>
+                <span class="heart filled"></span>
+                <span class="heart filled"></span>
+                <span class="heart filled"></span>
+              </div>
+              <span id="hearts-timer" class="hearts-timer hidden">20:00</span>
+            </div>
+            <div class="hud-actions">
+              <button id="btn-music" class="icon-btn" type="button" title="Mute Music" aria-label="Toggle Music">🎵</button>
+              <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+              <button id="btn-restart" class="icon-btn" type="button" title="Restart Level" aria-label="Restart Level">↻</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="fever-wrap" class="fever-wrap" aria-label="Fizz Fever Meter">
+      <div id="fever-fill" class="fever-fill"></div>
+      <div class="fever-inner">
+        <span class="fever-spark" aria-hidden="true">⚡</span>
+        <span id="fever-label" class="fever-label">FIZZ FEVER 0%</span>
+      </div>
+    </div>
+
+    <div id="meta-strip" class="meta-strip">
+      <div class="meta-stats-col">
+        <div class="meta-stats-top">
+          <div id="streak-pill" class="meta-pill streak-pill" title="Win Streak Bonus">
+            <span aria-hidden="true">🔥</span>
+            <span id="hud-streak">0</span>
+          </div>
+
+          <button id="chest-pill" class="meta-pill chest-pill" type="button" title="Star Chest">
+            <span aria-hidden="true">★</span>
+            <span id="chest-label">0/10</span>
+            <span id="chest-badge" class="notif-dot hidden">!</span>
+          </button>
+        </div>
+
+        <button id="quest-pill" class="meta-pill quest-pill" type="button" title="Color Pop Quest">
+          <span id="quest-fill" class="mini-fill"></span>
+          <span class="pill-content">
+            <span id="quest-dot" class="quest-dot"></span>
+            <span id="quest-label">0/40</span>
+          </span>
+          <span id="quest-badge" class="notif-dot hidden">!</span>
+        </button>
+      </div>
+
+      <div class="meta-actions-group">
+        <button id="btn-shop" class="meta-pill meta-btn" type="button" title="Neon Soda Shop" aria-label="Neon Soda Shop">
+          <span aria-hidden="true">🏪</span>
+          <span id="shop-badge" class="notif-dot hidden">!</span>
+        </button>
+
+        <button id="btn-spin" class="meta-pill meta-btn spin-btn" type="button" title="Fizz Spin Wheel" aria-label="Fizz Spin Wheel">
+          <span aria-hidden="true">🎡</span>
+          <span id="spin-badge" class="notif-dot hidden">!</span>
+        </button>
+
+        <button id="btn-daily" class="meta-pill meta-btn" type="button" title="Daily Hub &amp; Challenge" aria-label="Daily Hub">
+          <span aria-hidden="true">🎁</span>
+          <span id="daily-badge" class="notif-dot hidden">!</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="booster-banner" class="booster-banner hidden" role="status">
+      <span id="booster-banner-text">Tap any tile to SMASH!</span>
+      <button id="btn-cancel-booster" class="cancel-btn" type="button">Cancel</button>
+    </div>
+
+    <main id="board-stage">
+      <div id="near-miss-pill" class="near-miss-pill hidden" role="status">🔥 SO CLOSE!</div>
+      <div id="board-wrap" class="board-wrap">
+        <canvas id="game-canvas"></canvas>
+        <div class="board-fx-layer" aria-hidden="true"></div>
+      </div>
+    </main>
+
+    <footer id="booster-dock" class="booster-dock">
+      <div id="booster-tray" class="booster-tray">
+        <button class="booster-btn" type="button" data-booster="hammer" aria-label="Hammer Booster">
+          <span class="booster-icon">
+            <svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true">
+              <defs>
+                <linearGradient id="h-head" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#8bf3ff"/>
+                  <stop offset="100%" stop-color="#1982ff"/>
+                </linearGradient>
+                <linearGradient id="h-handle" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ffb84d"/>
+                  <stop offset="100%" stop-color="#d95b12"/>
+                </linearGradient>
+              </defs>
+              <rect x="27" y="24" width="11" height="33" rx="5" transform="rotate(-35 32 40)" fill="url(#h-handle)" stroke="#6c2704" stroke-width="2.5"/>
+              <rect x="13" y="10" width="34" height="17" rx="6" transform="rotate(-35 30 19)" fill="url(#h-head)" stroke="#0d3a8a" stroke-width="2.8"/>
+              <path d="M18 16 L36 6" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+            </svg>
+          </span>
+          <span class="booster-count" id="count-hammer">3</span>
+        </button>
+
+        <button class="booster-btn" type="button" data-booster="rocket" aria-label="Rocket Booster">
+          <span class="booster-icon">
+            <svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true">
+              <defs>
+                <linearGradient id="r-body" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="100%" stop-color="#c9e2ff"/>
+                </linearGradient>
+              </defs>
+              <path d="M12 44 L20 52 L10 56 Z" fill="#ff9f1c" stroke="#9e2a2b" stroke-width="2"/>
+              <path d="M24 22 L12 24 L20 35 Z" fill="#ff2e7e" stroke="#7a0e45" stroke-width="2.2"/>
+              <path d="M42 40 L40 52 L29 44 Z" fill="#ff2e7e" stroke="#7a0e45" stroke-width="2.2"/>
+              <path d="M51 13 C42 13 28 21 21 33 L31 43 C43 36 51 22 51 13 Z" fill="url(#r-body)" stroke="#1e3c72" stroke-width="2.5"/>
+              <path d="M51 13 C46 13 40 16 36 19 L45 28 C48 24 51 18 51 13 Z" fill="#ff2e7e"/>
+              <circle cx="35" cy="29" r="5" fill="#4ce2ff" stroke="#1e3c72" stroke-width="2.2"/>
+            </svg>
+          </span>
+          <span class="booster-count" id="count-rocket">5</span>
+        </button>
+
+        <button class="booster-btn" type="button" data-booster="rainbow" aria-label="Rainbow Orb Booster">
+          <span class="booster-icon">
+            <svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true">
+              <defs>
+                <radialGradient id="rb-grad" cx="35%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="28%" stop-color="#ffe94d"/>
+                  <stop offset="55%" stop-color="#ff499e"/>
+                  <stop offset="78%" stop-color="#4de2ff"/>
+                  <stop offset="100%" stop-color="#6b38ff"/>
+                </radialGradient>
+              </defs>
+              <circle cx="32" cy="32" r="22" fill="url(#rb-grad)" stroke="#ffffff" stroke-width="3"/>
+              <ellipse cx="24" cy="22" rx="8" ry="4.5" transform="rotate(-30 24 22)" fill="#ffffff" opacity="0.75"/>
+            </svg>
+          </span>
+          <span class="booster-count" id="count-rainbow">2</span>
+        </button>
+
+        <button class="booster-btn" type="button" data-booster="shuffle" aria-label="Shuffle Booster">
+          <span class="booster-icon">
+            <svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true">
+              <path d="M12 22 H24 C30 22 34 42 42 42 H49" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round"/>
+              <path d="M43 35 L53 42 L43 49 Z" fill="#ffffff"/>
+              <path d="M12 42 H24 C30 42 34 22 42 22 H49" fill="none" stroke="#0d5bb5" stroke-width="9" stroke-linecap="round" opacity="0.35"/>
+              <path d="M12 42 H24 C30 42 34 22 42 22 H49" fill="none" stroke="#fff475" stroke-width="6.5" stroke-linecap="round"/>
+              <path d="M43 15 L53 22 L43 29 Z" fill="#fff475"/>
+            </svg>
+          </span>
+          <span class="booster-count" id="count-shuffle">1</span>
+        </button>
+      </div>
+      <div class="home-pill" aria-hidden="true"></div>
+    </footer>
+
+    <canvas id="fx-overlay" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:15;"></canvas>
+
+    <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <div id="modal-win" class="modal-card hidden">
+        <div id="win-ribbon" class="modal-ribbon">LEVEL CLEAR!</div>
+        <div id="win-stars" class="stars-row" aria-label="Stars earned">
+          <span class="star">★</span>
+          <span class="star">★</span>
+          <span class="star">★</span>
+        </div>
+        <div class="modal-stat">
+          <span class="stat-label">SCORE</span>
+          <span id="win-score" class="stat-value">0</span>
+        </div>
+        <div class="modal-rewards">
+          <div class="reward-pill">+<span id="win-coins">100</span> Coins</div>
+          <div id="win-booster-reward" class="reward-pill booster-reward">+1 Booster</div>
+        </div>
+        <div id="win-meta-progress" class="win-meta-progress">
+          <div class="win-prog-row">
+            <span>★ Chest</span>
+            <div class="win-prog-track"><div id="win-chest-fill" class="win-prog-fill gold"></div></div>
+            <strong id="win-chest-text">0/10</strong>
+          </div>
+          <div class="win-prog-row">
+            <span>Quest</span>
+            <div class="win-prog-track"><div id="win-quest-fill" class="win-prog-fill green"></div></div>
+            <strong id="win-quest-text">0/40</strong>
+          </div>
+        </div>
+        <button id="btn-next-level" class="cta-btn green" type="button">NEXT LEVEL</button>
+      </div>
+
+      <div id="modal-lose" class="modal-card hidden">
+        <div class="modal-ribbon pink">OUT OF MOVES!</div>
+        <p class="modal-sub">So close! Keep the fizz chain going?</p>
+        <div id="lose-streak-warning" class="streak-warning hidden">Don't lose your 1🔥 Win Streak!</div>
+        <div class="modal-stat">
+          <span class="stat-label">SCORE</span>
+          <span id="lose-score" class="stat-value">0 / 2,500</span>
+        </div>
+        <button id="btn-clutch-spin" class="cta-btn cyan hidden" type="button">🎡 FREE CLUTCH RESCUE SPIN!</button>
+        <button id="btn-buy-moves" class="cta-btn gold" type="button">+5 MOVES (150 Coins)</button>
+        <button id="btn-retry-level" class="cta-btn pink" type="button">RETRY LEVEL</button>
+      </div>
+
+      <div id="modal-restart" class="modal-card hidden">
+        <div class="modal-ribbon pink">RESTART LEVEL?</div>
+        <button id="btn-close-restart" class="modal-close" type="button" aria-label="Close Restart Confirmation">✕</button>
+        <p id="restart-modal-sub" class="modal-sub">Restart level? You'll lose this heart.</p>
+        <button id="btn-cancel-restart" class="cta-btn green" type="button">KEEP PLAYING</button>
+        <button id="btn-confirm-restart" class="cta-btn pink" type="button">RESTART LEVEL</button>
+      </div>
+
+      <div id="modal-shop" class="modal-card modal-tall hidden">
+        <div class="modal-ribbon">NEON SODA SHOP</div>
+        <button id="btn-close-shop" class="modal-close" type="button" aria-label="Close Shop">✕</button>
+        <div class="shop-balance">Coins: <strong id="shop-coins">150</strong></div>
+
+        <div id="shop-tabs" class="shop-tabs" role="tablist">
+          <button class="shop-tab-btn active" type="button" data-tab="bar">Bar &amp; Themes</button>
+          <button class="shop-tab-btn" type="button" data-tab="boosters">Boosters</button>
+          <button id="shop-tab-store-btn" class="shop-tab-btn hidden" type="button" data-tab="store">Fizz Store</button>
+        </div>
+
+        <div id="shop-tab-bar">
+          <div id="shop-scene" class="shop-scene">
+            <div class="neon-sign">FIZZ BAR</div>
+            <div id="scene-fountain" class="scene-prop prop-fountain" title="Fizz Fountain">
+              <div class="prop-glow"></div>
+              <div class="prop-icon">🥤</div>
+              <div class="prop-tag">FOUNTAIN</div>
+            </div>
+            <div id="scene-jukebox" class="scene-prop prop-jukebox" title="Neon Jukebox">
+              <div class="prop-glow"></div>
+              <div class="prop-icon">🎵</div>
+              <div class="prop-tag">JUKEBOX</div>
+            </div>
+            <div id="scene-tap" class="scene-prop prop-tap" title="Rainbow Tap">
+              <div class="prop-glow"></div>
+              <div class="prop-icon">🌈</div>
+              <div class="prop-tag">TAP</div>
+            </div>
+          </div>
+
+          <div class="shop-section-title">BAR UPGRADES</div>
+          <div id="shop-upgrades" class="shop-list"></div>
+
+          <div class="shop-section-title">BOARD THEMES</div>
+          <div id="shop-themes" class="theme-row"></div>
+        </div>
+
+        <div id="shop-tab-boosters" class="hidden">
+          <div class="shop-section-title">BOOSTER REFILLS (COINS)</div>
+          <div id="shop-boosters" class="booster-shop-grid"></div>
+        </div>
+
+        <div id="shop-tab-store" class="shop-tab-store hidden"></div>
+      </div>
+
+      <div id="modal-daily" class="modal-card modal-tall hidden">
+        <div class="modal-ribbon gold">DAILY FIZZ HUB</div>
+        <button id="btn-close-daily" class="modal-close" type="button" aria-label="Close Daily Hub">✕</button>
+
+        <div class="shop-section-title">7-DAY STREAK LADDER</div>
+        <div id="daily-ladder" class="daily-ladder"></div>
+        <button id="btn-claim-streak" class="cta-btn green" type="button">CLAIM DAY 1</button>
+
+        <div class="daily-card" id="free-crate-card">
+          <div class="daily-card-info">
+            <div class="daily-card-title">FREE FIZZ CRATE</div>
+            <div id="crate-status" class="daily-card-sub">READY TO OPEN!</div>
+          </div>
+          <button id="btn-claim-crate" class="mini-cta gold" type="button">OPEN</button>
+        </div>
+
+        <div class="daily-card challenge" id="daily-challenge-card">
+          <div class="daily-card-info">
+            <div class="daily-card-title">DAILY CHALLENGE</div>
+            <div id="daily-challenge-date" class="daily-card-sub">Seeded Sugar Ice Board (+350c +2 Boosters)</div>
+          </div>
+          <button id="btn-play-daily" class="mini-cta cyan" type="button">PLAY</button>
+        </div>
+      </div>
+
+      <div id="modal-spin" class="modal-card modal-tall hidden">
+        <div class="modal-ribbon gold">NEON SODA DISPENSER</div>
+        <button id="btn-close-spin" class="modal-close" type="button" aria-label="Close Wheel">✕</button>
+        <div id="spin-tokens-label" class="shop-balance">Tokens: <strong>1</strong> (Earn-only: every 3 levels or 120 pops)</div>
+        <div class="spin-meta-row">
+          <span id="spin-surge-label" class="spin-surge-label">Fizz Surge in 5 spins</span>
+          <button id="btn-spin-odds" class="odds-btn" type="button">Odds</button>
+        </div>
+        <div id="spin-odds-box" class="spin-odds-box hidden"></div>
+        <div class="wheel-wrap">
+          <div class="wheel-pointer" aria-hidden="true">▼</div>
+          <canvas id="spin-wheel-canvas" width="260" height="260"></canvas>
+        </div>
+        <div id="spin-result-line" class="spin-result-line">Tap POUR SPIN for a bonus soda reward!</div>
+        <button id="btn-do-spin" class="cta-btn gold" type="button">POUR SPIN! (1 Token)</button>
+      </div>
+
+      <div id="modal-hearts" class="modal-card hidden">
+        <div class="modal-ribbon pink">OUT OF HEARTS!</div>
+        <button id="btn-close-hearts" class="modal-close" type="button" aria-label="Close Hearts">✕</button>
+        <p id="hearts-status-text" class="modal-sub">Hearts refill every 20 minutes.</p>
+        <div class="modal-stat">
+          <span class="stat-label">HEART REGEN</span>
+          <span id="hearts-timer-big" class="stat-value">20:00</span>
+        </div>
+        <button id="btn-refill-hearts-coins" class="cta-btn gold" type="button">REFILL ALL HEARTS (300c)</button>
+        <button id="btn-hearts-store" class="cta-btn green hidden" type="button">GET STARTER PACK + 30m ∞</button>
+        <button id="btn-hearts-daily" class="cta-btn cyan" type="button">PLAY DAILY HUB (NO HEARTS NEEDED)</button>
+      </div>
+
+      <div id="modal-starter" class="modal-card hidden">
+        <div class="modal-ribbon gold">FIZZ STARTER PACK!</div>
+        <button id="btn-close-starter" class="modal-close" type="button" aria-label="Close Starter Offer">✕</button>
+        <p class="modal-sub">One-time 80% bonus bundle to blast past tricky boards!</p>
+        <div class="reward-body">
+          <strong>1,200 Coins</strong><br />
+          +1 Hammer • +1 Rocket • +1 Rainbow • +1 Shuffle<br />
+          <strong>+30 Minutes Unlimited Hearts</strong>
+        </div>
+        <button id="btn-buy-starter" class="cta-btn gold" type="button">CLAIM STARTER PACK ($1.99)</button>
+        <button id="btn-skip-starter" class="cta-btn pink" type="button">NO THANKS, RETRY</button>
+      </div>
+
+      <div id="modal-legal" class="modal-card modal-tall hidden">
+        <div class="modal-ribbon cyan">PRIVACY &amp; SUPPORT</div>
+        <button id="btn-close-legal" class="modal-close" type="button" aria-label="Close Privacy &amp; Support">✕</button>
+        <div class="legal-copy">
+          <p><strong>Privacy First:</strong> Fizz Pop Mania collects zero personal data, uses no third-party tracking or ads, and saves all game progress locally on your device.</p>
+          <p><strong>Apple StoreKit 2 Purchases:</strong> Optional coin packs, bundles, Piggy Bank, and the permanent VIP Themes pack are processed exclusively by Apple (no subscriptions). Tap <strong>Restore Purchases</strong> in Fizz Store anytime to recover your VIP Themes.</p>
+          <p><strong>Earn-Only Wheel:</strong> Neon Soda Dispenser tokens are only earned through gameplay, with exact drop rates shown under <strong>Odds</strong>.</p>
+        </div>
+        <button id="btn-legal-ok" class="cta-btn cyan" type="button">BACK</button>
+      </div>
+
+      <div id="modal-reward" class="modal-card hidden">
+        <div id="reward-title" class="modal-ribbon gold">REWARD!</div>
+        <div id="reward-body" class="reward-body"></div>
+        <button id="btn-reward-ok" class="cta-btn green" type="button">AWESOME!</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js?v=23"></script>
+  <script src="meta.js?v=23"></script>
+  <script src="store.js?v=23"></script>
+  <script src="game.js?v=23"></script>
+</body>
+</html>
